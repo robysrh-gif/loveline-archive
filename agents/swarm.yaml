@@ -1,0 +1,87 @@
+# Loveline Archive — bschleifer/swarm config
+# Dashboard: http://localhost:9090
+#
+# Each worker is a Claude Code agent assigned to index one slice of the archive.
+# Run them in parallel to crawl all sources simultaneously.
+#
+# Usage:
+#   cd "Loveline Part 2/agents"
+#   swarm start
+#   Then open http://localhost:9090 and launch the workers you want.
+
+session_name: loveline-archive
+projects_dir: ~/Documents/Claude/Projects
+port: 9090
+
+workers:
+  - name: gio-indexer
+    path: ~/Documents/Claude/Projects/Loveline Part 2
+    description: >
+      Index GIO podcast feed (superfangiovanni.com) — crawls all year-based RSS feeds
+      (GLL1995 through GLL2005) and extracts episode metadata. Run crawl_gio.py.
+      Write results to catalog/gio_index.csv.
+
+  - name: archive-indexer
+    path: ~/Documents/Claude/Projects/Loveline Part 2
+    description: >
+      Index Archive.org for all Loveline audio content. Run crawl_archive.py.
+      Search all known queries and fetch file metadata. Write to catalog/archive_index.csv.
+
+  - name: catalog-builder
+    path: ~/Documents/Claude/Projects/Loveline Part 2
+    description: >
+      Merge all source indexes into master_catalog.csv. Run after gio-indexer and
+      archive-indexer are complete. Run crawl_all.py --merge. Print storage estimate.
+
+  - name: source-hunter
+    path: ~/Documents/Claude/Projects/Loveline Part 2
+    description: >
+      Search for additional Loveline episode sources not yet in the index.
+      Look for other podcast feeds, fan sites, YouTube channels, subreddits
+      (r/adamcarolla, r/loveline), and any other hosting. Document findings
+      in catalog/additional_sources.md.
+
+groups:
+  - name: indexers
+    workers: [gio-indexer, archive-indexer]
+  - name: all
+    workers: [gio-indexer, archive-indexer, catalog-builder, source-hunter]
+
+default_group: indexers
+
+drones:
+  enabled: true
+  poll_interval: 10.0
+  auto_approve_yn: false        # don't auto-approve — we want to review
+  max_revive_attempts: 3
+  escalation_threshold: 300.0   # 5 minutes before escalating (crawls take time)
+  approval_rules:
+    - pattern: "delete|remove|drop|rm "
+      action: escalate           # never auto-approve destructive ops
+    - pattern: \bplan\b
+      action: escalate
+    - pattern: ".*"
+      action: approve
+
+queen:
+  enabled: true
+  cooldown: 60.0
+  min_confidence: 0.8
+  system_prompt: |
+    You are coordinating a Loveline radio show preservation project.
+    Workers are indexing different sources to build a catalog of all episodes.
+
+    Assignment rules:
+    - gio-indexer: runs crawl_gio.py ONLY
+    - archive-indexer: runs crawl_archive.py ONLY
+    - catalog-builder: runs crawl_all.py --merge, but ONLY after both indexers complete
+    - source-hunter: searches the web for undiscovered sources
+
+    Do NOT have any worker download actual audio files — indexing only.
+    If a worker tries to download files, escalate immediately.
+
+    Mark catalog-builder as blocked until gio-indexer and archive-indexer are done.
+
+notifications:
+  terminal_bell: true
+  desktop: true

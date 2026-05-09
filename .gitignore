@@ -1,0 +1,35 @@
+# Audio files — never commit these (too large for GitHub)
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.m4a
+*.aac
+
+# Large data files
+*.zip
+*.tar.gz
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+*.egg-info/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Catalog output files (generated — don't need to be in git)
+catalog/gio_index.csv
+catalog/archive_index.csv
+# Keep master_catalog.csv if you want to share the index publicly
+# catalog/master_catalog.csv
+
+# Logs
+*.log
